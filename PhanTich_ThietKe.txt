@@ -1,0 +1,314 @@
+===========================================================================
+PHAN 1 - PHAN TICH VA THIET KE GIAI PHAP
+Du an: Kho Vu Khi Python - Rikkei Dungeon Adventure System
+===========================================================================
+
+
+A. PHAN TICH MODULE / PACKAGE
+===========================================================================
+
+main.py
+    Chua menu dieu huong chinh.
+    Dung while True de chay vong lap, nhan input tu nguoi dung,
+    va goi ham tuong ung tu cac module khac.
+
+data/players.py
+    Chua bien player_records: danh sach dict nguoi choi ban dau.
+    Day la nguon du lieu duy nhat duoc import vao chuong trinh.
+
+utils/player_utils.py
+    Chua ham tim kiem va xac dinh trang thai nguoi choi.
+    Ham find_player() duoc tai su dung boi nhieu module khac
+    de tranh lap lai logic tim kiem.
+
+utils/item_utils.py
+    Chua logic mo ruong bau (open_treasure_chest) va mua vat pham (buy_item).
+    Su dung module chuan random de chon phan thuong ngau nhien.
+
+utils/battle_utils.py
+    Chua logic chien dau voi quai vat (fight_monster).
+    Su dung module chuan random de chon quai vat ngau nhien.
+
+reports/dungeon_report.py
+    Chua logic hien thi danh sach nguoi choi, bang xep hang,
+    va xuat bao cao ra file .txt.
+    Su dung module chuan datetime va third-party module colorama.
+
+
+Tong ket yeu cau bat buoc:
+    Module chuan su dung : random, datetime
+    Third-party module   : colorama
+    Package              : utils/ (3 module), reports/ (1 module)
+    Kieu import (3 kieu) :
+        import module as alias      : import data.players as player_data
+        from package import func    : from utils.item_utils import buy_item
+        import module               : import random, import datetime
+
+
+===========================================================================
+B. PHAN TICH INPUT / OUTPUT TUNG HAM
+===========================================================================
+
+HAM 1: find_player
+---------------------------------------------------------------------------
+Ten ham  : find_player(records, player_id)
+Input    : records (list[dict]), player_id (str) - ma nguoi choi tu input
+Output   : int - index cua nguoi choi trong records, hoac -1 neu khong tim thay
+Module   : utils/player_utils.py
+
+Pseudocode:
+    normalized_id = player_id.strip().upper()
+    VOI MOI (index, player) trong enumerate(records):
+        NEU player["player_id"] == normalized_id:
+            TRA VE index
+    TRA VE -1
+
+Ghi chu:
+    Ham nay duoc goi lai boi open_treasure_chest, buy_item, fight_monster.
+    Viec tap trung logic tai day giup de sua doi neu doi cach tim kiem.
+
+
+HAM 2: display_players
+---------------------------------------------------------------------------
+Ten ham  : display_players(records)
+Input    : records (list[dict])
+Output   : None - in danh sach nguoi choi ra terminal
+Module   : reports/dungeon_report.py
+
+Pseudocode:
+    In tieu de "--- DANH SACH NGUOI CHOI ---"
+    NEU records rong:
+        In "He thong chua co du lieu nguoi choi."
+        KET THUC
+    VOI MOI (idx, player) trong enumerate(records, start=1):
+        status = get_player_status(player["hp"])
+        In thong tin day du: ma, ten, hp, mana, gold, level, trang thai
+
+
+HAM 3: open_treasure_chest
+---------------------------------------------------------------------------
+Ten ham  : open_treasure_chest(records)
+Input    : records (list[dict])
+Output   : None - cap nhat du lieu nguoi choi va in ket qua
+Module   : utils/item_utils.py
+
+Pseudocode:
+    NEU records rong -> in thong bao, ket thuc
+    Nhan raw_id tu input nguoi dung
+    index = find_player(records, raw_id)
+    NEU index == -1 -> in "Khong tim thay nguoi choi!", ket thuc
+    reward = random.choice(REWARDS)
+    NEU reward == "100 Gold":
+        player["gold"] += 100
+    CON LAI:
+        player["inventory"].append(reward)
+    In ket qua
+
+
+HAM 4: buy_item
+---------------------------------------------------------------------------
+Ten ham  : buy_item(records)
+Input    : records (list[dict])
+Output   : None - cap nhat gold, inventory va in ket qua
+Module   : utils/item_utils.py
+
+Pseudocode:
+    NEU records rong -> in thong bao, ket thuc
+    In danh sach cua hang
+    Nhan raw_id tu input
+    index = find_player(records, raw_id)
+    NEU index == -1 -> in loi, ket thuc
+    Nhan item_name tu input
+    NEU item_name khong trong SHOP_ITEMS:
+        In "Vat pham khong ton tai trong cua hang!"
+        KET THUC
+    price = SHOP_ITEMS[item_name]
+    NEU player["gold"] < price:
+        In "Khong du vang de mua vat pham nay!"
+        KET THUC
+    player["gold"] -= price
+    player["inventory"].append(item_name)
+    In ket qua mua thanh cong
+
+
+HAM 5: fight_monster
+---------------------------------------------------------------------------
+Ten ham  : fight_monster(records)
+Input    : records (list[dict])
+Output   : None - cap nhat hp, gold va in ket qua chien dau
+Module   : utils/battle_utils.py
+
+Pseudocode:
+    NEU records rong -> in thong bao, ket thuc
+    Nhan raw_id tu input
+    index = find_player(records, raw_id)
+    NEU index == -1 -> in loi, ket thuc
+    NEU player["hp"] <= 0:
+        In "Nguoi choi da guc nga, khong the tiep tuc chien dau!"
+        KET THUC
+    monster = random.choice(MONSTERS)
+    player["hp"] -= monster["damage"]
+    NEU player["hp"] > 0:
+        player["gold"] += monster["reward_gold"]
+        In ket qua thang
+    CON LAI:
+        player["hp"] = 0
+        In ket qua thua
+
+
+HAM 6: export_player_report
+---------------------------------------------------------------------------
+Ten ham  : export_player_report(records)
+Input    : records (list[dict])
+Output   : None - ghi file dungeon_report.txt, in thong bao mau xanh
+Module   : reports/dungeon_report.py
+
+Pseudocode:
+    NEU records rong -> in thong bao, ket thuc
+    now = datetime.datetime.now()
+    timestamp = now.strftime("%d/%m/%Y %H:%M:%S")
+    Mo file "dungeon_report.txt" ghi utf-8:
+        Ghi tieu de, thoi gian, tong so nguoi choi
+        VOI MOI player: ghi thong tin chi tiet + inventory
+    In thong bao thanh cong mau xanh (Fore.GREEN - colorama)
+
+
+HAM 7: main
+---------------------------------------------------------------------------
+Ten ham  : main()
+Input    : Khong co
+Output   : None - dieu phoi toan bo vong lap menu
+Module   : main.py
+
+Pseudocode:
+    records = player_data.player_records
+    WHILE True:
+        Goi show_menu()
+        raw = input().strip()
+        NEU raw khong phai chu so:
+            In loi, tiep tuc vong lap
+        choice = int(raw)
+        NEU choice == 1: display_players(records)
+        NEU choice == 2: open_treasure_chest(records)
+        NEU choice == 3: buy_item(records)
+        NEU choice == 4: fight_monster(records)
+        NEU choice == 5: show_leaderboard(records)
+        NEU choice == 6: in loi cam on -> break
+        CON LAI: in loi nhap sai
+
+
+===========================================================================
+C. DE XUAT GIAI PHAP MODULAR DESIGN
+===========================================================================
+
+Van de: Logic tim nguoi choi theo ma duoc lap lai o nhieu chuc nang
+(mo ruong, mua do, chien dau).
+
+Giai phap: Tach thanh ham phu tro find_player(records, player_id)
+dat trong utils/player_utils.py.
+
+Loi ich:
+    - Giam trung lap code (DRY - Don't Repeat Yourself).
+    - Chi can sua mot cho neu thay doi cach tim kiem.
+    - Chuyen hoa player_id (strip + upper) chi can xu ly mot lan.
+    - De doc, de test doc lap.
+
+Ket qua: open_treasure_chest, buy_item, fight_monster deu goi
+find_player() thay vi viet lai vong for tim kiem.
+
+
+===========================================================================
+D. THIET KE THUAT TOAN CHI TIET (2 CHUC NANG PHUC TAP)
+===========================================================================
+
+CHUC NANG 3: MUA VAT PHAM
+---------------------------------------------------------------------------
+Input  : records, raw_id tu nguoi dung, item_name tu nguoi dung
+Output : Cap nhat player["gold"] va player["inventory"], in ket qua
+
+Buoc 1 - Kiem tra du lieu:
+    NEU records rong -> bao loi, ket thuc
+
+Buoc 2 - Xac dinh nguoi choi:
+    index = find_player(records, raw_id)
+    NEU index == -1 -> "Khong tim thay nguoi choi!", ket thuc
+
+Buoc 3 - Kiem tra vat pham:
+    NEU item_name khong trong SHOP_ITEMS:
+        -> "Vat pham khong ton tai trong cua hang!", ket thuc
+
+Buoc 4 - Kiem tra du vang:
+    price = SHOP_ITEMS[item_name]
+    NEU player["gold"] < price:
+        -> "Khong du vang de mua vat pham nay!", ket thuc
+
+Buoc 5 - Thuc hien giao dich:
+    player["gold"] -= price
+    player["inventory"].append(item_name)
+    In: "Mua thanh cong {item_name}!"
+    In: "So vang con lai: {player['gold']}"
+
+
+CHUC NANG 4: CHIEN DAU VOI QUAI VAT
+---------------------------------------------------------------------------
+Input  : records, raw_id tu nguoi dung
+Output : Cap nhat player["hp"] va player["gold"], in ket qua chien dau
+
+Buoc 1 - Kiem tra du lieu:
+    NEU records rong -> bao loi, ket thuc
+
+Buoc 2 - Xac dinh nguoi choi:
+    index = find_player(records, raw_id)
+    NEU index == -1 -> "Khong tim thay nguoi choi!", ket thuc
+
+Buoc 3 - Kiem tra trang thai nguoi choi:
+    NEU player["hp"] <= 0:
+        -> "Nguoi choi da guc nga, khong the tiep tuc chien dau!", ket thuc
+
+Buoc 4 - Chon quai vat ngau nhien:
+    monster = random.choice(MONSTERS)
+    In ten quai vat
+
+Buoc 5 - Tinh toan chien dau:
+    player["hp"] -= monster["damage"]
+    In: "{ten nguoi choi} bi mat {damage} HP"
+
+Buoc 6 - Xac dinh ket qua:
+    NEU player["hp"] > 0:
+        player["gold"] += monster["reward_gold"]
+        In: "Chien thang! Nhan duoc {reward_gold} vang."
+        In: "HP con lai: {player['hp']}"
+    CON LAI:
+        player["hp"] = 0   (dam bao khong am)
+        In: "Ban da bi danh bai!"
+        In: "HP con lai: 0"
+
+
+===========================================================================
+E. SO DO LUONG GOI HAM
+===========================================================================
+
+main()
+    choice 1 -> display_players(records)              [dungeon_report]
+                    -> get_player_status(hp)           [player_utils]
+
+    choice 2 -> open_treasure_chest(records)          [item_utils]
+                    -> find_player(records, raw_id)    [player_utils]
+                    -> random.choice(REWARDS)
+
+    choice 3 -> buy_item(records)                     [item_utils]
+                    -> find_player(records, raw_id)    [player_utils]
+
+    choice 4 -> fight_monster(records)                [battle_utils]
+                    -> find_player(records, raw_id)    [player_utils]
+                    -> random.choice(MONSTERS)
+
+    choice 5 -> show_leaderboard(records)             [dungeon_report]
+                    -> sorted() voi key level/gold/hp
+
+    choice 6 -> In loi cam on -> break
+
+
+===========================================================================
+(Het Phan 1 - Phan tich va thiet ke giai phap)
+===========================================================================
